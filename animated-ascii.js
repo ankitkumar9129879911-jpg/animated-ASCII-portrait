@@ -831,7 +831,7 @@
       const a = document.createElement("a");
       a.download = "animated-ascii-portrait.png"; a.href = out.toDataURL("image/png"); a.click();
     }
-    if (k === "r") startTime = performance.now();
+    if (k === "r") { setLandingAnimation(landingAnimation); startTime = performance.now(); }
     if (k === "d") debug = !debug;
     if (k === "c") startCalib();
     if (k === "escape" && calib) { calib = null; showToast(""); }

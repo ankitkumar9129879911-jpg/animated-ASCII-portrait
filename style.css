@@ -2,3 +2,11 @@
 /* Compact numbered tiles keep both rings of the 25-style animation wheel distinct. */
 .animation-wheel .wheel-choice{width:40px;height:36px;border-radius:10px;font-size:9px}
 @media(max-width:520px){.animation-wheel .wheel-choice{width:34px;height:30px;border-radius:8px;font-size:8px}}
+
+/* Clear, icon-led 15-item landing wheel. */
+.wheel-choice{width:46px;height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:12px;padding:3px}
+.wheel-choice .wheel-icon{font-size:17px;line-height:1.15}
+.wheel-choice small{font:7px var(--mono);opacity:.8}
+.wheel-choice.active{transform:translate(-50%,-50%) scale(1.12);outline:2px solid rgba(214,250,114,.28);outline-offset:3px}
+.wheel-center strong{max-width:112px}
+@media(max-width:520px){.wheel-choice{width:39px;height:41px;border-radius:10px}.wheel-choice .wheel-icon{font-size:14px}.wheel-choice small{font-size:6px}}

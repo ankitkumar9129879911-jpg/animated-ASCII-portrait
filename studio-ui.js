@@ -30,48 +30,33 @@
   const animationWheel = $("animation-wheel");
   const selectedAnimationName = $("selected-animation-name");
   const landingStyles = [
-    ["face","Face first"],
-    ["top","Top down"],
-    ["bottom","Bottom up"],
-    ["left","Left sweep"],
-    ["right","Right sweep"],
-    ["center","Center burst"],
-    ["spiral","Spiral"],
-    ["scatter","Scatter"],
-    ["scan","Scan lines"],
-    ["wave","Wave"],
-    ["zoom","Zoom reveal"],
-    ["curtain","Curtain"],
-    ["fade","Soft fade"],
-    ["matrix","Matrix rain"],
-    ["diagonal","Diagonal"],
-    ["heart","Heart pulse"],
-    ["checker","Checkerboard"],
-    ["ripple","Ripple rings"],
-    ["vblinds","Vertical blinds"],
-    ["hblinds","Horizontal blinds"],
-    ["corners","Corner sweep"],
-    ["vortex","Vortex"],
-    ["pop","Random pop"],
-    ["outline","Outline first"],
-    ["sidewave","Side waves"]
+    ["face","Face first","👤"],
+    ["top","Top down","⬇️"],
+    ["bottom","Bottom up","⬆️"],
+    ["left","Left sweep","⬅️"],
+    ["right","Right sweep","➡️"],
+    ["center","Center burst","💥"],
+    ["spiral","Spiral","🌀"],
+    ["scatter","Scatter","✳️"],
+    ["scan","Scan lines","📡"],
+    ["wave","Wave","〰️"],
+    ["zoom","Zoom reveal","🔍"],
+    ["curtain","Curtain","🎭"],
+    ["fade","Soft fade","🌫️"],
+    ["matrix","Matrix rain","💻"],
+    ["diagonal","Diagonal","📐"]
   ];
   let selectedAnimation = localStorage.getItem("ascii-landing-animation") || "face";
   const styleName = (id) => (landingStyles.find(([key]) => key === id) || landingStyles[0])[1];
   const renderWheel = () => {
     animationWheel.querySelectorAll(".wheel-choice").forEach((node) => node.remove());
     const small = window.matchMedia("(max-width: 520px)").matches;
-    const outerRadius = small ? 108 : 145, innerRadius = small ? 69 : 94;
-    landingStyles.forEach(([id, name], index) => {
-      const outerCount = 13;
-      const isOuter = index < outerCount;
-      const ringIndex = isOuter ? index : index - outerCount;
-      const ringCount = isOuter ? outerCount : landingStyles.length - outerCount;
-      const angle = (ringIndex / ringCount) * Math.PI * 2 - Math.PI / 2;
-      const radius = isOuter ? outerRadius : innerRadius;
+    const radius = small ? 111 : 137;
+    landingStyles.forEach(([id, name, icon], index) => {
+      const angle = (index / landingStyles.length) * Math.PI * 2 - Math.PI / 2;
       const button = document.createElement("button");
       button.type = "button"; button.className = "wheel-choice";
-      button.textContent = String(index + 1).padStart(2, "0");
+      button.innerHTML = `<span class="wheel-icon">${icon}</span><small>${String(index + 1).padStart(2, "0")}</small>`;
       button.title = name; button.setAttribute("aria-label", name);
       button.setAttribute("aria-pressed", String(selectedAnimation === id));
       button.classList.toggle("active", selectedAnimation === id);
@@ -79,12 +64,13 @@
       button.style.top = `calc(50% + ${Math.sin(angle) * radius}px)`;
       button.addEventListener("click", () => {
         selectedAnimation = id;
-        selectedAnimationName.textContent = name;
+        selectedAnimationName.textContent = `${icon} ${name}`;
+        window.setLandingAnimation(id); // immediate live preview while the wheel stays open
         renderWheel();
       });
       animationWheel.appendChild(button);
     });
-    selectedAnimationName.textContent = styleName(selectedAnimation);
+    selectedAnimationName.textContent = `${(landingStyles.find(([key]) => key === selectedAnimation) || landingStyles[0])[2]} ${styleName(selectedAnimation)}`;
   };
   const openAnimationWheel = () => { renderWheel(); animationModal.hidden = false; };
   const closeAnimationWheel = () => { animationModal.hidden = true; };
