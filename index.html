@@ -1,28 +1,9 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Animated ASCII Portrait</title>
-  <link rel="stylesheet" href="style.css" />
-</head>
-<body>
-  <canvas id="portrait" aria-label="An animated portrait drawn with ASCII characters"></canvas>
-
-  <!-- Shown only when no photo is embedded yet -->
-  <div id="welcome" hidden>
-    <h1>Animated ASCII Portrait</h1>
-    <p>Turn any photo into a living, breathing portrait made of characters.<br />
-       Your photo stays on your computer: nothing is uploaded.</p>
-    <label class="button">Choose a photo<input id="picker" type="file" accept="image/*" hidden /></label>
-    <p class="small">or drop one anywhere on this page</p>
-  </div>
-
-  <div id="toast" hidden></div>
-
-  <script src="portrait.js"></script>
-  <!-- Your own photo + settings (created by tools/embed-photo.js, never committed) -->
-  <script src="my-portrait.js" onerror="this.remove()"></script>
-  <script src="animated-ascii.js"></script>
-</body>
-</html>
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#08090d"><meta name="description" content="Turn a photo into a living animated ASCII portrait. Private, instant, and processed entirely in your browser."><title>Glyph — Animated ASCII Portrait Studio</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head>
+<body><canvas id="portrait" aria-label="Animated ASCII portrait canvas"></canvas><div class="ambient" aria-hidden="true"></div>
+<header class="topbar"><a class="brand" href="#" aria-label="Glyph Studio home"><span class="brand-mark">g<span>✳</span></span><span>GLYPH<span class="brand-sub">PORTRAIT STUDIO</span></span></a><div class="top-meta"><span class="live-dot"></span><span>LOCAL RENDER ENGINE</span><span class="top-divider"></span><span class="version">STUDIO / 01</span></div><button class="icon-button" id="theme-toggle" type="button" aria-label="Switch colour theme" title="Switch theme">◐</button></header>
+<main><section id="welcome" class="welcome"><div class="welcome-card"><div class="eyebrow"><span class="eyebrow-line"></span> YOUR IMAGE. REIMAGINED.</div><h1>Make your photo<br>feel <em>alive.</em></h1><p class="intro">Transform a moment into a living portrait, crafted from characters, light and motion.</p><label class="upload-button" for="picker"><span class="upload-icon">↑</span><span>Choose an image</span><span class="button-arrow">↗</span></label><input id="picker" type="file" accept="image/*" hidden><div class="drop-hint">OR DROP AN IMAGE ANYWHERE</div><div class="privacy-note"><span>◈</span> PRIVATE BY DESIGN <i>·</i> Your photo never leaves this device</div></div><div class="welcome-orbit orbit-one"></div><div class="welcome-orbit orbit-two"></div><div class="welcome-caption">01 — THE CREATIVE PLAYGROUND</div></section>
+<aside class="side-note left-note"><span>01</span><i></i> GENERATIVE TYPE</aside><aside class="side-note right-note">REAL-TIME MOTION <i></i><span>02</span></aside>
+<section class="studio-dock" aria-label="Portrait controls"><div class="dock-main"><div class="dock-heading"><span class="dock-indicator"></span><div><strong>YOUR CANVAS</strong><small>LIVE CREATIVE CONTROLS</small></div></div><div class="dock-actions"><label class="mini-button upload-mini" for="picker"><span>＋</span> New photo</label><button class="mini-button" id="replay" type="button"><span>↻</span> Replay</button><button class="mini-button" id="save" type="button"><span>↓</span> Export PNG</button><button class="mini-button" id="calibrate" type="button"><span>⌖</span> Eye setup</button></div></div><div class="dock-footer"><span><b>TIP</b> Move your cursor to interact with the portrait</span><span class="shortcuts"><kbd>T</kbd> THEME <kbd>R</kbd> REPLAY <kbd>S</kbd> SAVE <kbd>C</kbd> CALIBRATE</span></div></section></main>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div><div class="bottom-brand">DESIGNED TO MOVE <span>✳</span> BUILT IN YOUR BROWSER</div>
+<script src="portrait.js"></script><script src="my-portrait.js" onerror="this.remove()"></script><script src="animated-ascii.js"></script><script src="studio-ui.js"></script></body></html>
