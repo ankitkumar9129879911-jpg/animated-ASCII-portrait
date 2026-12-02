@@ -321,11 +321,31 @@
 
   // Give every glyph a stagger time based on the selected entrance pattern.
   const LANDING_STYLES = [
-    ["face", "Face first"], ["top", "Top down"], ["bottom", "Bottom up"],
-    ["left", "Left sweep"], ["right", "Right sweep"], ["center", "Center burst"],
-    ["spiral", "Spiral"], ["scatter", "Scatter"], ["scan", "Scan lines"],
-    ["wave", "Wave"], ["zoom", "Zoom reveal"], ["curtain", "Curtain"],
-    ["fade", "Soft fade"], ["matrix", "Matrix rain"], ["diagonal", "Diagonal"]
+    ["face", "Face first"],
+    ["top", "Top down"],
+    ["bottom", "Bottom up"],
+    ["left", "Left sweep"],
+    ["right", "Right sweep"],
+    ["center", "Center burst"],
+    ["spiral", "Spiral"],
+    ["scatter", "Scatter"],
+    ["scan", "Scan lines"],
+    ["wave", "Wave"],
+    ["zoom", "Zoom reveal"],
+    ["curtain", "Curtain"],
+    ["fade", "Soft fade"],
+    ["matrix", "Matrix rain"],
+    ["diagonal", "Diagonal"],
+    ["heart", "Heart pulse"],
+    ["checker", "Checkerboard"],
+    ["ripple", "Ripple rings"],
+    ["vblinds", "Vertical blinds"],
+    ["hblinds", "Horizontal blinds"],
+    ["corners", "Corner sweep"],
+    ["vortex", "Vortex"],
+    ["pop", "Random pop"],
+    ["outline", "Outline first"],
+    ["sidewave", "Side waves"]
   ];
   function setLandingAnimation(mode) {
     landingAnimation = LANDING_STYLES.some(([id]) => id === mode) ? mode : "face";
@@ -354,6 +374,16 @@
         case "fade": order = random * 0.18; break;
         case "matrix": order = clamp(x * 0.72 + random * 0.28, 0, 1); break;
         case "diagonal": order = clamp((x + y) / 2, 0, 1); break;
+        case "heart": { const hx = (x - 0.5) * 2, hy = (y - 0.43) * 2; const d = Math.pow(hx*hx + hy*hy - 0.72, 3) - hx*hx*Math.pow(hy,3); order = clamp(Math.abs(d) * 1.5, 0, 1); break; }
+        case "checker": order = ((Math.floor(x*12) + Math.floor(y*12)) % 2) ? 0.72 : 0.18; break;
+        case "ripple": order = clamp(Math.abs(Math.hypot(x-0.5,y-0.5)*3.2 - Math.floor(Math.hypot(x-0.5,y-0.5)*3.2)) * 1.7, 0, 1); break;
+        case "vblinds": order = (Math.floor(x*14)%2) ? 1-x : x; break;
+        case "hblinds": order = (Math.floor(y*14)%2) ? 1-y : y; break;
+        case "corners": order = Math.min(Math.hypot(x,y),Math.hypot(1-x,y),Math.hypot(x,1-y),Math.hypot(1-x,1-y))*1.42; break;
+        case "vortex": order = clamp(center*0.55 + ((angle + center*2) % 1)*0.45, 0, 1); break;
+        case "pop": order = random < 0.5 ? random*0.35 : 0.65 + random*0.35; break;
+        case "outline": order = clamp(Math.abs(radial-0.48)*2.1, 0, 1); break;
+        case "sidewave": order = clamp(x*0.65 + (0.5+0.5*Math.sin(y*Math.PI*6))*0.35, 0, 1); break;
         default: order = radial;
       }
       cell.delay = 0.35 + order * (REVEAL_SECONDS - 1.2) + random * (landingAnimation === "fade" ? 0.12 : 0.42);

@@ -30,19 +30,45 @@
   const animationWheel = $("animation-wheel");
   const selectedAnimationName = $("selected-animation-name");
   const landingStyles = [
-    ["face","Face first"],["top","Top down"],["bottom","Bottom up"],
-    ["left","Left sweep"],["right","Right sweep"],["center","Center burst"],
-    ["spiral","Spiral"],["scatter","Scatter"],["scan","Scan lines"],
-    ["wave","Wave"],["zoom","Zoom reveal"],["curtain","Curtain"],
-    ["fade","Soft fade"],["matrix","Matrix rain"],["diagonal","Diagonal"]
+    ["face","Face first"],
+    ["top","Top down"],
+    ["bottom","Bottom up"],
+    ["left","Left sweep"],
+    ["right","Right sweep"],
+    ["center","Center burst"],
+    ["spiral","Spiral"],
+    ["scatter","Scatter"],
+    ["scan","Scan lines"],
+    ["wave","Wave"],
+    ["zoom","Zoom reveal"],
+    ["curtain","Curtain"],
+    ["fade","Soft fade"],
+    ["matrix","Matrix rain"],
+    ["diagonal","Diagonal"],
+    ["heart","Heart pulse"],
+    ["checker","Checkerboard"],
+    ["ripple","Ripple rings"],
+    ["vblinds","Vertical blinds"],
+    ["hblinds","Horizontal blinds"],
+    ["corners","Corner sweep"],
+    ["vortex","Vortex"],
+    ["pop","Random pop"],
+    ["outline","Outline first"],
+    ["sidewave","Side waves"]
   ];
   let selectedAnimation = localStorage.getItem("ascii-landing-animation") || "face";
   const styleName = (id) => (landingStyles.find(([key]) => key === id) || landingStyles[0])[1];
   const renderWheel = () => {
     animationWheel.querySelectorAll(".wheel-choice").forEach((node) => node.remove());
-    const radius = window.matchMedia("(max-width: 520px)").matches ? 106 : 132;
+    const small = window.matchMedia("(max-width: 520px)").matches;
+    const outerRadius = small ? 108 : 145, innerRadius = small ? 69 : 94;
     landingStyles.forEach(([id, name], index) => {
-      const angle = (index / landingStyles.length) * Math.PI * 2 - Math.PI / 2;
+      const outerCount = 13;
+      const isOuter = index < outerCount;
+      const ringIndex = isOuter ? index : index - outerCount;
+      const ringCount = isOuter ? outerCount : landingStyles.length - outerCount;
+      const angle = (ringIndex / ringCount) * Math.PI * 2 - Math.PI / 2;
+      const radius = isOuter ? outerRadius : innerRadius;
       const button = document.createElement("button");
       button.type = "button"; button.className = "wheel-choice";
       button.textContent = String(index + 1).padStart(2, "0");
