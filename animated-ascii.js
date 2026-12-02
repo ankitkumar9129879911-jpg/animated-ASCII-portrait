@@ -13,12 +13,12 @@
 
   // ---------- Settings you can tweak ----------
   // Light → dense. Plain keyboard characters, sorted by how much "ink" they use.
-  const RAMP = "  .:-~=+*?!7%8@0";   // a space means "leave this spot black"
+  const RAMP = "  .,:;irsXA253hMHGS#9B&@";   // a space means "leave this spot black"
   const BG_RAMP = " .,:;~-";           // characters for the drifting backdrop
   const SCRAMBLE = "!<>-_\\/[]{}=+*^?#%@$&01";
   const FONT = "'Courier New', ui-monospace, Menlo, monospace";
   const CHAR_ASPECT = 0.6;             // monospace glyph width ÷ height
-  const CHAR_SIZE = 9.5;               // character height in px: smaller = more detail
+  const CHAR_SIZE = 6.4;               // character height in px: smaller = more detail
   const REVEAL_SECONDS = 3.4;
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -37,6 +37,8 @@
   let mouseRadius = 180;
   let grain = null;
   let startTime = performance.now();
+  const TARGET_FPS = matchMedia("(max-width: 700px)").matches || (navigator.hardwareConcurrency || 8) <= 4 ? 28 : 40;
+  let lastFrameTime = 0;
   let debug = false;
 
   // Mouse: raw position, a smoothed position that glides after it, and a 0..1
@@ -80,14 +82,17 @@
     // The scene fills the whole window: no bars or frame, the backdrop runs edge to edge.
     stage = { x: 0, y: 0, w: W, h: H };
 
-    // Portrait fills the frame height and runs off the bottom edge, like a film close-up.
+    // Fit the complete image inside a safe viewport on desktop and mobile.
     const imgAspect = image.width / image.height;
-    const portraitH = W >= H ? stage.h * (imgAspect > 1 ? 1.0 : 1.1) : Math.min(stage.h * 0.9, (stage.w * 0.96) / imgAspect);
-    rows = clamp(Math.round(portraitH / CHAR_SIZE), 40, 130);   // chunky but detailed characters
-    cols = Math.round((rows * imgAspect) / CHAR_ASPECT);
+    const mobile = W <= 700;
+    const availableW = stage.w * (mobile ? 0.96 : 0.84);
+    const availableH = stage.h * (mobile ? 0.76 : 0.82);
+    const portraitH = Math.min(availableH, availableW / imgAspect);
+    rows = clamp(Math.round(portraitH / CHAR_SIZE), 56, mobile ? 168 : 220);
+    cols = Math.max(1, Math.round((rows * imgAspect) / CHAR_ASPECT));
     cellH = portraitH / rows; cellW = cellH * CHAR_ASPECT;
     offsetX = stage.x + (stage.w - cols * cellW) / 2;
-    offsetY = W >= H ? stage.y + stage.h * 0.04 : stage.y + (stage.h - rows * cellH) / 2;
+    offsetY = stage.y + (stage.h - rows * cellH) / 2;
     mouseRadius = Math.max(100, stage.h * 0.16);
 
     // Shrink the photo to one pixel per character and read the pixels.
@@ -158,7 +163,7 @@
         const base = lumAt(c, r);
         const detail = base - localMean(c, r);
         const inHand = hand && pointInPoly(c / cols, r / rows, hand);
-        const lum = clamp(base + detail * 1.6, 0, 1);
+        const lum = clamp(base + detail * 2.15, 0, 1);
 
         const cell = { c, r, R, G, B, lum };
         // Face oval distance (1 = on the edge). Hair = darker cells outside the face.
@@ -379,6 +384,8 @@
   // ---------- Draw one frame ----------
   function frame(now) {
     requestAnimationFrame(frame);
+    if (document.hidden || now - lastFrameTime < 1000 / TARGET_FPS) return;
+    lastFrameTime = now;
     const W = window.innerWidth, H = window.innerHeight;
     const t = (now - startTime) / 1000;
     const motion = calib && !calib.done ? 0 : reduceMotion ? 0.2 : 1;   // hold still during set-up
@@ -444,7 +451,7 @@
     for (let i = ripples.length - 1; i >= 0; i--) if (t - ripples[i].t > 2.5) ripples.splice(i, 1);
     const rippleWorld = ripples.map((rp) => { const [x, y] = toWorld(rp.x, rp.y); return { x, y, age: t - rp.t }; });
 
-    ctx.font = `bold ${cellH * 1.1}px ${FONT}`;
+    ctx.font = `600 ${cellH * 1.02}px ${FONT}`;
     ctx.textBaseline = "top";
     let lastStyle = "";
     const glowing = [];   // characters to re-draw with a light overlay
