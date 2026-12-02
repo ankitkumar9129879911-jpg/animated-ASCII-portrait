@@ -6,6 +6,21 @@
   $("replay").addEventListener("click", () => sendKey("r"));
   $("save").addEventListener("click", () => sendKey("s"));
   $("calibrate").addEventListener("click", () => sendKey("c"));
+  const modeColour = $("mode-colour"), modeMono = $("mode-mono");
+  const setMode = (mode) => {
+    window.setPortraitColorMode(mode);
+    modeColour.classList.toggle("active", mode === "image"); modeMono.classList.toggle("active", mode === "mono");
+    modeColour.setAttribute("aria-pressed", String(mode === "image")); modeMono.setAttribute("aria-pressed", String(mode === "mono"));
+  };
+  setMode(localStorage.getItem("ascii-color-mode") || "image");
+  modeColour.addEventListener("click", () => setMode("image"));
+  modeMono.addEventListener("click", () => setMode("mono"));
+  let zoom = 1;
+  const zoomLabel = $("zoom-level");
+  const paintZoom = (value) => { zoom = Math.max(0.5, Math.min(2, value)); window.setPortraitZoom(zoom); zoomLabel.textContent = `${Math.round(zoom * 100)}%`; };
+  $("zoom-in").addEventListener("click", () => paintZoom(zoom + 0.1));
+  $("zoom-out").addEventListener("click", () => paintZoom(zoom - 0.1));
+  window.addEventListener("portraitzoom", (event) => { zoom = event.detail; zoomLabel.textContent = `${Math.round(zoom * 100)}%`; });
   document.querySelectorAll(".studio-dock button,.studio-dock label,.topbar button").forEach((el) => {
     el.addEventListener("pointerdown", (event) => event.stopPropagation());
     el.addEventListener("click", (event) => event.stopPropagation());

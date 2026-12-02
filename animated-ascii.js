@@ -27,6 +27,8 @@
 
   let settings = window.PORTRAIT_SETTINGS || {};
   let theme = localStorage.getItem("ascii-theme") || "dark"; // "dark" | "paper"
+  let colorMode = localStorage.getItem("ascii-color-mode") || "image"; // "image" | "mono"
+  let userZoom = 1;
   let image = null;
   let cells = [];        // every visible character of the portrait
   let grid = [];         // grid[row][col] -> cell or null
@@ -332,6 +334,7 @@
       const m = Math.max(r, g, b, 1);
       const value = theme === "dark" ? 120 + ink * 135 : 110 - ink * 100;
       r = clamp((r / m) * value, 0, 255) | 0; g = clamp((g / m) * value, 0, 255) | 0; b = clamp((b / m) * value, 0, 255) | 0;
+      if (colorMode === "mono") { const mono = Math.round(0.299 * r + 0.587 * g + 0.114 * b); r = g = b = mono; }
       cell.color = `rgb(${r},${g},${b})`;
     }
     // Film grain texture, made once.
@@ -407,7 +410,7 @@
     const intro = easeOut(t / (REVEAL_SECONDS + 1.6));
     const fx = offsetX + face.x * cols * cellW;
     const fy = offsetY + (eyeY + (face.y - eyeY) * intro) * rows * cellH;
-    const zoom = (1 + (1 - intro) * 0.9 * motion) *
+    const zoom = userZoom * (1 + (1 - intro) * 0.9 * motion) *
                  (1 + motion * 0.05 * smooth(REVEAL_SECONDS, REVEAL_SECONDS + 5, t) * (0.5 - 0.5 * Math.cos(t * 0.14)));
     const driftX = Math.sin(t * 0.21) * 8 * motion, driftY = Math.cos(t * 0.17) * 5 * motion;
     const breathe = Math.sin(t * 1.25) * motion;  // ~12 breaths a minute
@@ -738,6 +741,8 @@
   window.addEventListener("keydown", (e) => {
     const k = e.key.toLowerCase();
     if (k === "t") { theme = theme === "dark" ? "paper" : "dark"; localStorage.setItem("ascii-theme", theme); applyTheme(); }
+    if (k === "+" || k === "=") { userZoom = clamp(userZoom + 0.1, 0.5, 2); window.dispatchEvent(new CustomEvent("portraitzoom", { detail: userZoom })); }
+    if (k === "-" || k === "_") { userZoom = clamp(userZoom - 0.1, 0.5, 2); window.dispatchEvent(new CustomEvent("portraitzoom", { detail: userZoom })); }
     if (k === "s") {   // save the current frame
       const dpr = canvas.width / window.innerWidth;
       const out = document.createElement("canvas");
@@ -754,6 +759,8 @@
   let resizeTimer;
   window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(build, 150); });
 
+  window.setPortraitColorMode = (mode) => { colorMode = mode === "mono" ? "mono" : "image"; localStorage.setItem("ascii-color-mode", colorMode); applyTheme(); };
+  window.setPortraitZoom = (value) => { userZoom = clamp(value, 0.5, 2); window.dispatchEvent(new CustomEvent("portraitzoom", { detail: userZoom })); };
   build();   // size the canvas right away, even before a photo is chosen
   if (window.PORTRAIT_SRC) load(window.PORTRAIT_SRC);
   else if (welcome) welcome.hidden = false;   // no photo yet: show the "choose a photo" screen
