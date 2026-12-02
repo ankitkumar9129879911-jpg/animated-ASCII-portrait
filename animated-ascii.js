@@ -13,12 +13,12 @@
 
   // ---------- Settings you can tweak ----------
   // Light → dense. Plain keyboard characters, sorted by how much "ink" they use.
-  const RAMP = "  .,:;irsXA253hMHGS#9B&@";   // a space means "leave this spot black"
+  const RAMP = "  .:-~=+*?!7%8@0";   // a space means "leave this spot black"
   const BG_RAMP = " .,:;~-";           // characters for the drifting backdrop
   const SCRAMBLE = "!<>-_\\/[]{}=+*^?#%@$&01";
   const FONT = "'Courier New', ui-monospace, Menlo, monospace";
   const CHAR_ASPECT = 0.6;             // monospace glyph width ÷ height
-  const CHAR_SIZE = 5.3;               // character height in px: smaller = more detail
+  const CHAR_SIZE = 9.5;               // character height in px: smaller = more detail
   const REVEAL_SECONDS = 3.4;
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -27,9 +27,6 @@
 
   let settings = window.PORTRAIT_SETTINGS || {};
   let theme = localStorage.getItem("ascii-theme") || "dark"; // "dark" | "paper"
-  let colorMode = localStorage.getItem("ascii-color-mode") || "mono";
-  let zoomTarget = localStorage.getItem("ascii-face-zoom") === "on" ? 1.5 : 1;
-  let zoomCurrent = 1;
   let image = null;
   let cells = [];        // every visible character of the portrait
   let grid = [];         // grid[row][col] -> cell or null
@@ -40,8 +37,6 @@
   let mouseRadius = 180;
   let grain = null;
   let startTime = performance.now();
-  const TARGET_FPS = matchMedia("(max-width: 700px)").matches || (navigator.hardwareConcurrency || 8) <= 4 ? 28 : 40;
-  let lastFrameTime = 0;
   let debug = false;
 
   // Mouse: raw position, a smoothed position that glides after it, and a 0..1
@@ -85,17 +80,14 @@
     // The scene fills the whole window: no bars or frame, the backdrop runs edge to edge.
     stage = { x: 0, y: 0, w: W, h: H };
 
-    // Fit the complete image inside a safe viewport on desktop and mobile.
+    // Portrait fills the frame height and runs off the bottom edge, like a film close-up.
     const imgAspect = image.width / image.height;
-    const mobile = W <= 700;
-    const availableW = stage.w * (mobile ? 0.96 : 0.84);
-    const availableH = stage.h * (mobile ? 0.76 : 0.82);
-    const portraitH = Math.min(availableH, availableW / imgAspect);
-    rows = clamp(Math.round(portraitH / CHAR_SIZE), 64, mobile ? 184 : 236);
-    cols = Math.max(1, Math.round((rows * imgAspect) / CHAR_ASPECT));
+    const portraitH = W >= H ? stage.h * (imgAspect > 1 ? 1.0 : 1.1) : Math.min(stage.h * 0.9, (stage.w * 0.96) / imgAspect);
+    rows = clamp(Math.round(portraitH / CHAR_SIZE), 40, 130);   // chunky but detailed characters
+    cols = Math.round((rows * imgAspect) / CHAR_ASPECT);
     cellH = portraitH / rows; cellW = cellH * CHAR_ASPECT;
     offsetX = stage.x + (stage.w - cols * cellW) / 2;
-    offsetY = stage.y + (stage.h - rows * cellH) / 2;
+    offsetY = W >= H ? stage.y + stage.h * 0.04 : stage.y + (stage.h - rows * cellH) / 2;
     mouseRadius = Math.max(100, stage.h * 0.16);
 
     // Shrink the photo to one pixel per character and read the pixels.
@@ -166,7 +158,7 @@
         const base = lumAt(c, r);
         const detail = base - localMean(c, r);
         const inHand = hand && pointInPoly(c / cols, r / rows, hand);
-        const lum = clamp(base + detail * 2.6, 0, 1);
+        const lum = clamp(base + detail * 1.6, 0, 1);
 
         const cell = { c, r, R, G, B, lum };
         // Face oval distance (1 = on the edge). Hair = darker cells outside the face.
@@ -335,18 +327,12 @@
       cell.ch = cell.wisp || RAMP[clamp(Math.round(ink * (RAMP.length - 1)), 0, RAMP.length - 1)];
 
       // Colour: the photo's own colour, a little more saturated, at the brightness of the tone.
-      if (colorMode === "mono") {
-        const value = theme === "dark" ? 142 + ink * 113 : 18 + ink * 174;
-        const shade = clamp(value, 0, 255) | 0;
-        cell.color = "rgb(" + shade + "," + shade + "," + shade + ")";
-      } else {
-        const grey = (R + G + B) / 3, sat = 1.45;
-        let r = grey + (R - grey) * sat, g = grey + (G - grey) * sat, b = grey + (B - grey) * sat;
-        const m = Math.max(r, g, b, 1);
-        const value = theme === "dark" ? 120 + ink * 135 : 110 - ink * 100;
-        r = clamp((r / m) * value, 0, 255) | 0; g = clamp((g / m) * value, 0, 255) | 0; b = clamp((b / m) * value, 0, 255) | 0;
-        cell.color = "rgb(" + r + "," + g + "," + b + ")";
-      }
+      const grey = (R + G + B) / 3, sat = 1.35;
+      let r = grey + (R - grey) * sat, g = grey + (G - grey) * sat, b = grey + (B - grey) * sat;
+      const m = Math.max(r, g, b, 1);
+      const value = theme === "dark" ? 120 + ink * 135 : 110 - ink * 100;
+      r = clamp((r / m) * value, 0, 255) | 0; g = clamp((g / m) * value, 0, 255) | 0; b = clamp((b / m) * value, 0, 255) | 0;
+      cell.color = `rgb(${r},${g},${b})`;
     }
     // Film grain texture, made once.
     grain = document.createElement("canvas");
@@ -393,8 +379,6 @@
   // ---------- Draw one frame ----------
   function frame(now) {
     requestAnimationFrame(frame);
-    if (document.hidden || now - lastFrameTime < 1000 / TARGET_FPS) return;
-    lastFrameTime = now;
     const W = window.innerWidth, H = window.innerHeight;
     const t = (now - startTime) / 1000;
     const motion = calib && !calib.done ? 0 : reduceMotion ? 0.2 : 1;   // hold still during set-up
@@ -423,9 +407,8 @@
     const intro = easeOut(t / (REVEAL_SECONDS + 1.6));
     const fx = offsetX + face.x * cols * cellW;
     const fy = offsetY + (eyeY + (face.y - eyeY) * intro) * rows * cellH;
-    zoomCurrent += (zoomTarget - zoomCurrent) * 0.075;
-    const zoom = (1 + (1 - intro) * 0.9 * motion) * zoomCurrent *
-                 (1 + motion * 0.035 * smooth(REVEAL_SECONDS, REVEAL_SECONDS + 5, t) * (0.5 - 0.5 * Math.cos(t * 0.14)));
+    const zoom = (1 + (1 - intro) * 0.9 * motion) *
+                 (1 + motion * 0.05 * smooth(REVEAL_SECONDS, REVEAL_SECONDS + 5, t) * (0.5 - 0.5 * Math.cos(t * 0.14)));
     const driftX = Math.sin(t * 0.21) * 8 * motion, driftY = Math.cos(t * 0.17) * 5 * motion;
     const breathe = Math.sin(t * 1.25) * motion;  // ~12 breaths a minute
     ctx.save();
@@ -461,7 +444,7 @@
     for (let i = ripples.length - 1; i >= 0; i--) if (t - ripples[i].t > 2.5) ripples.splice(i, 1);
     const rippleWorld = ripples.map((rp) => { const [x, y] = toWorld(rp.x, rp.y); return { x, y, age: t - rp.t }; });
 
-    ctx.font = `600 ${cellH * 1.02}px ${FONT}`;
+    ctx.font = `bold ${cellH * 1.1}px ${FONT}`;
     ctx.textBaseline = "top";
     let lastStyle = "";
     const glowing = [];   // characters to re-draw with a light overlay
@@ -755,19 +738,6 @@
   window.addEventListener("keydown", (e) => {
     const k = e.key.toLowerCase();
     if (k === "t") { theme = theme === "dark" ? "paper" : "dark"; localStorage.setItem("ascii-theme", theme); applyTheme(); }
-    if (k === "m") {
-      colorMode = colorMode === "mono" ? "color" : "mono";
-      localStorage.setItem("ascii-color-mode", colorMode);
-      applyTheme();
-      const button = document.getElementById("color-mode");
-      if (button) { button.classList.toggle("is-active", colorMode === "color"); button.setAttribute("aria-pressed", String(colorMode === "color")); }
-    }
-    if (k === "z") {
-      zoomTarget = zoomTarget > 1.1 ? 1 : 1.5;
-      localStorage.setItem("ascii-face-zoom", zoomTarget > 1.1 ? "on" : "off");
-      const button = document.getElementById("face-zoom");
-      if (button) { button.classList.toggle("is-active", zoomTarget > 1.1); button.setAttribute("aria-pressed", String(zoomTarget > 1.1)); }
-    }
     if (k === "s") {   // save the current frame
       const dpr = canvas.width / window.innerWidth;
       const out = document.createElement("canvas");
