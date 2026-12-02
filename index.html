@@ -58,6 +58,8 @@
         <button class="tool-button" id="calibrate" type="button" title="Calibrate eyes and face (C)">◎ <span>CALIBRATE</span></button>
         <button class="tool-button" id="replay" type="button" title="Replay reveal (R)">↻ <span>REPLAY</span></button>
         <button class="tool-button" id="debug" type="button" title="Show alignment guides (D)">⌗ <span>GUIDES</span></button>
+        <button class="tool-button" id="color-mode" type="button" title="Toggle monochrome and original colour (M)" aria-pressed="false">◉ <span>COLOR</span></button>
+        <button class="tool-button" id="face-zoom" type="button" title="Toggle face-focused zoom (Z)" aria-pressed="false">⌕ <span>FACE ZOOM</span></button>
         <button class="tool-button" id="export" type="button" title="Export PNG (S)">↓ <span>EXPORT PNG</span></button>
       </div>
       <div class="hud-hint">MOVE POINTER TO INTERACT <span>·</span> PRESS <kbd>T</kbd> TO THEME</div>
@@ -79,6 +81,10 @@
       document.getElementById("debug").addEventListener("click", () => press("d"));
       document.getElementById("export").addEventListener("click", () => press("s"));
       document.getElementById("theme-toggle").addEventListener("click", () => press("t"));
+      document.getElementById("color-mode").addEventListener("click", () => press("m"));
+      document.getElementById("face-zoom").addEventListener("click", () => press("z"));
+      if (localStorage.getItem("ascii-color-mode") === "color") { document.getElementById("color-mode").classList.add("is-active"); document.getElementById("color-mode").setAttribute("aria-pressed", "true"); }
+      if (localStorage.getItem("ascii-face-zoom") === "on") { document.getElementById("face-zoom").classList.add("is-active"); document.getElementById("face-zoom").setAttribute("aria-pressed", "true"); }
     })();
   </script>
 </body>
