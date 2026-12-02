@@ -27,7 +27,9 @@
 
   let settings = window.PORTRAIT_SETTINGS || {};
   let theme = localStorage.getItem("ascii-theme") || "dark"; // "dark" | "paper"
-  let colorMode = localStorage.getItem("ascii-color-mode") || "image"; // "image" | "mono"
+  let colorMode = localStorage.getItem("ascii-color-mode") || "image"; // "image" | "mono" | "custom"
+  let customColor = localStorage.getItem("ascii-custom-color") || "#d6fa72";
+  let landingAnimation = localStorage.getItem("ascii-landing-animation") || "face";
   let userZoom = 1;
   let image = null;
   let cells = [];        // every visible character of the portrait
@@ -248,6 +250,7 @@
     }
 
     addFlyaways();
+    setLandingAnimation(landingAnimation);
     applyTheme();
     buildEyes();
   }
@@ -316,6 +319,47 @@
     }
   }
 
+  // Give every glyph a stagger time based on the selected entrance pattern.
+  const LANDING_STYLES = [
+    ["face", "Face first"], ["top", "Top down"], ["bottom", "Bottom up"],
+    ["left", "Left sweep"], ["right", "Right sweep"], ["center", "Center burst"],
+    ["spiral", "Spiral"], ["scatter", "Scatter"], ["scan", "Scan lines"],
+    ["wave", "Wave"], ["zoom", "Zoom reveal"], ["curtain", "Curtain"],
+    ["fade", "Soft fade"], ["matrix", "Matrix rain"], ["diagonal", "Diagonal"]
+  ];
+  function setLandingAnimation(mode) {
+    landingAnimation = LANDING_STYLES.some(([id]) => id === mode) ? mode : "face";
+    localStorage.setItem("ascii-landing-animation", landingAnimation);
+    const face = settings.face || { x: 0.5, y: 0.35, w: 0.22, h: 0.28 };
+    for (const cell of cells) {
+      const x = cell.c / Math.max(1, cols - 1), y = cell.r / Math.max(1, rows - 1);
+      const dx = x - face.x, dy = y - face.y;
+      const radial = clamp(Math.hypot(dx / Math.max(face.w, 0.12), dy / Math.max(face.h, 0.12)) / 3.2, 0, 1);
+      const center = clamp(Math.hypot(x - 0.5, y - 0.5) / 0.7072, 0, 1);
+      const angle = (Math.atan2(y - 0.5, x - 0.5) + Math.PI) / (Math.PI * 2);
+      const random = hash(cell.c, cell.r, 31);
+      let order = radial;
+      switch (landingAnimation) {
+        case "top": order = y; break;
+        case "bottom": order = 1 - y; break;
+        case "left": order = x; break;
+        case "right": order = 1 - x; break;
+        case "center": order = center; break;
+        case "spiral": order = clamp(center * 0.68 + angle * 0.32, 0, 1); break;
+        case "scatter": order = random; break;
+        case "scan": order = clamp((x * 0.58 + y * 0.42), 0, 1); break;
+        case "wave": order = clamp(y * 0.72 + (0.5 + 0.5 * Math.sin(x * Math.PI * 5)) * 0.28, 0, 1); break;
+        case "zoom": order = center; break;
+        case "curtain": order = Math.abs(x - 0.5) * 2; break;
+        case "fade": order = random * 0.18; break;
+        case "matrix": order = clamp(x * 0.72 + random * 0.28, 0, 1); break;
+        case "diagonal": order = clamp((x + y) / 2, 0, 1); break;
+        default: order = radial;
+      }
+      cell.delay = 0.35 + order * (REVEAL_SECONDS - 1.2) + random * (landingAnimation === "fade" ? 0.12 : 0.42);
+    }
+  }
+
   // Character + colour for every cell depend on the theme.
   function applyTheme() {
     document.body.dataset.theme = theme;
@@ -335,6 +379,12 @@
       const value = theme === "dark" ? 120 + ink * 135 : 110 - ink * 100;
       r = clamp((r / m) * value, 0, 255) | 0; g = clamp((g / m) * value, 0, 255) | 0; b = clamp((b / m) * value, 0, 255) | 0;
       if (colorMode === "mono") { const mono = Math.round(0.299 * r + 0.587 * g + 0.114 * b); r = g = b = mono; }
+      if (colorMode === "custom") {
+        const hex = /^#([0-9a-f]{6})$/i.test(customColor) ? customColor.slice(1) : "d6fa72";
+        const cr = parseInt(hex.slice(0, 2), 16), cg = parseInt(hex.slice(2, 4), 16), cb = parseInt(hex.slice(4, 6), 16);
+        const brightness = (theme === "dark" ? 0.48 + ink * 0.52 : 0.28 + ink * 0.42);
+        r = clamp(cr * brightness, 0, 255) | 0; g = clamp(cg * brightness, 0, 255) | 0; b = clamp(cb * brightness, 0, 255) | 0;
+      }
       cell.color = `rgb(${r},${g},${b})`;
     }
     // Film grain texture, made once.
@@ -759,7 +809,9 @@
   let resizeTimer;
   window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(build, 150); });
 
-  window.setPortraitColorMode = (mode) => { colorMode = mode === "mono" ? "mono" : "image"; localStorage.setItem("ascii-color-mode", colorMode); applyTheme(); };
+  window.setPortraitColorMode = (mode) => { colorMode = ["mono", "custom"].includes(mode) ? mode : "image"; localStorage.setItem("ascii-color-mode", colorMode); applyTheme(); };
+  window.setPortraitCustomColor = (value) => { customColor = value; localStorage.setItem("ascii-custom-color", customColor); if (colorMode !== "custom") window.setPortraitColorMode("custom"); else applyTheme(); };
+  window.setLandingAnimation = (mode) => { setLandingAnimation(mode); startTime = performance.now(); };
   window.setPortraitZoom = (value) => { userZoom = clamp(value, 0.5, 2); window.dispatchEvent(new CustomEvent("portraitzoom", { detail: userZoom })); };
   build();   // size the canvas right away, even before a photo is chosen
   if (window.PORTRAIT_SRC) load(window.PORTRAIT_SRC);
