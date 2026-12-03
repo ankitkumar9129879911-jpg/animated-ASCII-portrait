@@ -8,7 +8,8 @@
   $("calibrate").addEventListener("click", () => sendKey("c"));
   const modeColour = $("mode-colour"), modeMono = $("mode-mono"), modeCustom = $("mode-custom");
   const customPicker = $("custom-colour");
-  customPicker.value = localStorage.getItem("ascii-custom-color") || "#d6fa72";
+  const DEFAULT_CUSTOM_COLOR = "#d6fa72";
+  customPicker.value = localStorage.getItem("ascii-custom-color") || DEFAULT_CUSTOM_COLOR;
   const setMode = (mode) => {
     window.setPortraitColorMode(mode);
     [[modeColour, "image"], [modeMono, "mono"], [modeCustom, "custom"]].forEach(([button, value]) => {
@@ -30,21 +31,11 @@
   const animationWheel = $("animation-wheel");
   const selectedAnimationName = $("selected-animation-name");
   const landingStyles = [
-    ["face","Face first","👤"],
-    ["top","Top down","⬇️"],
-    ["bottom","Bottom up","⬆️"],
-    ["left","Left sweep","⬅️"],
-    ["right","Right sweep","➡️"],
-    ["center","Center burst","💥"],
-    ["spiral","Spiral","🌀"],
-    ["scatter","Scatter","✳️"],
-    ["scan","Scan lines","📡"],
-    ["wave","Wave","〰️"],
-    ["zoom","Zoom reveal","🔍"],
-    ["curtain","Curtain","🎭"],
-    ["fade","Soft fade","🌫️"],
-    ["matrix","Matrix rain","💻"],
-    ["diagonal","Diagonal","📐"]
+    ["face","Face first","👤"], ["top","Top down","⬇️"], ["bottom","Bottom up","⬆️"],
+    ["left","Left sweep","⬅️"], ["right","Right sweep","➡️"], ["center","Center burst","💥"],
+    ["spiral","Spiral","🌀"], ["scatter","Scatter","✳️"], ["scan","Scan lines","📡"],
+    ["wave","Wave","〰️"], ["zoom","Zoom reveal","🔍"], ["curtain","Curtain","🎭"],
+    ["fade","Soft fade","🌫️"], ["matrix","Matrix rain","💻"], ["diagonal","Diagonal","📐"]
   ];
   let selectedAnimation = localStorage.getItem("ascii-landing-animation") || "face";
   const styleName = (id) => (landingStyles.find(([key]) => key === id) || landingStyles[0])[1];
@@ -65,7 +56,7 @@
       button.addEventListener("click", () => {
         selectedAnimation = id;
         selectedAnimationName.textContent = `${icon} ${name}`;
-        window.setLandingAnimation(id); // immediate live preview while the wheel stays open
+        window.setLandingAnimation(id);
         renderWheel();
       });
       animationWheel.appendChild(button);
@@ -86,6 +77,34 @@
   window.addEventListener("keydown", (event) => { if (event.key === "Escape" && !animationModal.hidden) closeAnimationWheel(); });
   $("zoom-out").addEventListener("click", () => paintZoom(zoom - 0.1));
   window.addEventListener("portraitzoom", (event) => { zoom = event.detail; zoomLabel.textContent = `${Math.round(zoom * 100)}%`; });
+
+  // Restore every user-adjustable studio control without reloading or losing the photo.
+  const resetButton = document.createElement("button");
+  resetButton.className = "mini-button";
+  resetButton.id = "reset-settings";
+  resetButton.type = "button";
+  resetButton.textContent = "↺ Reset";
+  resetButton.title = "Restore all studio settings and effects to their defaults";
+  $("save").insertAdjacentElement("afterend", resetButton);
+  resetButton.addEventListener("click", () => {
+    if (localStorage.getItem("ascii-theme") === "paper") sendKey("t");
+    localStorage.setItem("ascii-theme", "dark");
+    customPicker.value = DEFAULT_CUSTOM_COLOR;
+    window.setPortraitCustomColor(DEFAULT_CUSTOM_COLOR);
+    setMode("image");
+    paintZoom(1);
+    selectedAnimation = "face";
+    window.setLandingAnimation("face");
+    renderWheel();
+    closeAnimationWheel();
+    sendKey("r");
+    const toast = $("toast");
+    toast.textContent = "All settings and effects restored to defaults.";
+    toast.hidden = false;
+    clearTimeout(resetButton._toastTimer);
+    resetButton._toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
+  });
+
   document.querySelectorAll(".studio-dock button,.studio-dock label,.topbar button").forEach((el) => {
     el.addEventListener("pointerdown", (event) => event.stopPropagation());
     el.addEventListener("click", (event) => event.stopPropagation());
