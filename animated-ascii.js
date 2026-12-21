@@ -734,12 +734,12 @@
   }
 
   // ---------- Loading photos ----------
-  function load(src, newSettings) {
+  function load(src, newSettings, preserveClock) {
     const img = new Image();
     img.onload = () => {
       image = img;
       if (newSettings) settings = newSettings;
-      startTime = performance.now();
+      if (!preserveClock) startTime = performance.now();
       build();
     };
     img.src = src;
@@ -751,18 +751,63 @@
   const toast = document.getElementById("toast");
   const showToast = (html) => { toast.innerHTML = html; toast.hidden = !html; };
 
+  let videoFrameTimer = null;
+  let activeVideoUrl = null;
+  let activeVideo = null;
+  function stopVideoInput() {
+    if (videoFrameTimer) clearInterval(videoFrameTimer);
+    videoFrameTimer = null;
+    if (activeVideo) { activeVideo.pause(); activeVideo.removeAttribute("src"); activeVideo.load(); }
+    if (activeVideoUrl) URL.revokeObjectURL(activeVideoUrl);
+    activeVideo = null;
+    activeVideoUrl = null;
+  }
+
   function loadFile(file) {
-    if (!file || !file.type.startsWith("image/")) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      // A new photo: keep the wind/clothing defaults, but eyes and hand are unknown until set up.
-      const base = window.PORTRAIT_SETTINGS || {};
-      load(reader.result, { face: base.face || { x: 0.5, y: 0.42, w: 0.18, h: 0.28 }, wind: base.wind });
-      if (welcome) welcome.hidden = true;
-      showToast("Photo loaded. Press <b>C</b> and click your eyes and chin to switch on blinking and eye-tracking.");
-      setTimeout(() => { if (!calib) showToast(""); }, 8000);
-    };
-    reader.readAsDataURL(file);
+    if (!file) return;
+    if (file.size > 50 * 1024 * 1024) { showToast("Please choose a file smaller than 50 MB."); return; }
+    if (file.type.startsWith("image/")) {
+      stopVideoInput();
+      const reader = new FileReader();
+      reader.onload = () => {
+        const base = window.PORTRAIT_SETTINGS || {};
+        load(reader.result, { face: base.face || { x: 0.5, y: 0.42, w: 0.18, h: 0.28 }, wind: base.wind });
+        if (welcome) welcome.hidden = true;
+        showToast("Photo loaded. Press <b>C</b> to set up eye tracking.");
+        setTimeout(() => { if (!calib) showToast(""); }, 8000);
+      };
+      reader.readAsDataURL(file);
+      return;
+    }
+    if (file.type.startsWith("video/")) {
+      stopVideoInput();
+      const video = document.createElement("video");
+      const frameCanvas = document.createElement("canvas");
+      const frameCtx = frameCanvas.getContext("2d");
+      video.muted = true; video.loop = true; video.playsInline = true;
+      activeVideoUrl = URL.createObjectURL(file); activeVideo = video; video.src = activeVideoUrl;
+      video.addEventListener("loadeddata", async () => {
+        const scale = Math.min(1, 640 / Math.max(video.videoWidth, video.videoHeight));
+        frameCanvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+        frameCanvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+        const base = window.PORTRAIT_SETTINGS || {};
+        const videoSettings = { face: base.face || { x: 0.5, y: 0.42, w: 0.18, h: 0.28 }, wind: base.wind };
+        const drawFrame = () => {
+          if (activeVideo !== video || video.readyState < 2) return;
+          frameCtx.drawImage(video, 0, 0, frameCanvas.width, frameCanvas.height);
+          load(frameCanvas.toDataURL("image/jpeg", 0.78), videoSettings, true);
+        };
+        drawFrame();
+        try { await video.play(); } catch (_) { showToast("Your browser paused playback. Try selecting the video again."); }
+        videoFrameTimer = setInterval(drawFrame, 180);
+        if (welcome) welcome.hidden = true;
+        showToast("Video loaded — frames are being converted to ASCII locally on this device.");
+        setTimeout(() => { if (!calib) showToast(""); }, 7000);
+      }, { once: true });
+      video.addEventListener("error", () => showToast("This video format could not be opened by your browser."));
+      return;
+    }
+    showToast("Choose a supported photo or video file.");
   }
   window.addEventListener("dragover", (e) => e.preventDefault());
   window.addEventListener("drop", (e) => { e.preventDefault(); loadFile(e.dataTransfer.files[0]); });
