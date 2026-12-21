@@ -752,11 +752,17 @@
   const showToast = (html) => { toast.innerHTML = html; toast.hidden = !html; };
 
   let videoFrameTimer = null;
+  let videoFrameTimerType = null;
   let activeVideoUrl = null;
   let activeVideo = null;
   function stopVideoInput() {
-    if (videoFrameTimer) clearInterval(videoFrameTimer);
+    if (videoFrameTimer !== null && activeVideo && videoFrameTimerType === "video") {
+      activeVideo.cancelVideoFrameCallback?.(videoFrameTimer);
+    } else if (videoFrameTimer !== null && videoFrameTimerType === "interval") {
+      clearInterval(videoFrameTimer);
+    }
     videoFrameTimer = null;
+    videoFrameTimerType = null;
     if (activeVideo) { activeVideo.pause(); activeVideo.removeAttribute("src"); activeVideo.load(); }
     const videoMute = document.getElementById("video-mute");
     if (videoMute) { videoMute.hidden = true; videoMute.textContent = "Unmute video"; videoMute.setAttribute("aria-pressed", "true"); }
@@ -803,7 +809,25 @@
         };
         drawFrame();
         try { await video.play(); } catch (_) { showToast("Your browser paused playback. Try selecting the video again."); }
-        videoFrameTimer = setInterval(drawFrame, 180);
+        // Process up to 30 source frames per second. Prefer the browser's
+        // video-frame callback so frames stay synchronized with playback.
+        if ("requestVideoFrameCallback" in video) {
+          let lastMediaTime = -Infinity;
+          const frameStep = 1 / 30;
+          const onVideoFrame = (_now, metadata) => {
+            if (activeVideo !== video) return;
+            if (metadata.mediaTime - lastMediaTime >= frameStep - 0.002) {
+              drawFrame();
+              lastMediaTime = metadata.mediaTime;
+            }
+            videoFrameTimer = video.requestVideoFrameCallback(onVideoFrame);
+          };
+          videoFrameTimerType = "video";
+          videoFrameTimer = video.requestVideoFrameCallback(onVideoFrame);
+        } else {
+          videoFrameTimerType = "interval";
+          videoFrameTimer = setInterval(drawFrame, 1000 / 30);
+        }
         if (welcome) welcome.hidden = true;
         showToast("Video loaded — frames are being converted to ASCII locally on this device.");
         setTimeout(() => { if (!calib) showToast(""); }, 7000);
