@@ -758,6 +758,8 @@
     if (videoFrameTimer) clearInterval(videoFrameTimer);
     videoFrameTimer = null;
     if (activeVideo) { activeVideo.pause(); activeVideo.removeAttribute("src"); activeVideo.load(); }
+    const videoMute = document.getElementById("video-mute");
+    if (videoMute) { videoMute.hidden = true; videoMute.textContent = "Unmute video"; videoMute.setAttribute("aria-pressed", "true"); }
     if (activeVideoUrl) URL.revokeObjectURL(activeVideoUrl);
     activeVideo = null;
     activeVideoUrl = null;
@@ -785,6 +787,8 @@
       const frameCanvas = document.createElement("canvas");
       const frameCtx = frameCanvas.getContext("2d");
       video.muted = true; video.loop = true; video.playsInline = true;
+      const videoMute = document.getElementById("video-mute");
+      if (videoMute) { videoMute.hidden = false; videoMute.textContent = "Unmute video"; videoMute.setAttribute("aria-pressed", "true"); }
       activeVideoUrl = URL.createObjectURL(file); activeVideo = video; video.src = activeVideoUrl;
       video.addEventListener("loadeddata", async () => {
         const scale = Math.min(1, 640 / Math.max(video.videoWidth, video.videoHeight));
@@ -813,6 +817,15 @@
   window.addEventListener("drop", (e) => { e.preventDefault(); loadFile(e.dataTransfer.files[0]); });
   const picker = document.getElementById("picker");
   if (picker) picker.addEventListener("change", () => loadFile(picker.files[0]));
+
+  const videoMuteButton = document.getElementById("video-mute");
+  if (videoMuteButton) videoMuteButton.addEventListener("click", async () => {
+    if (!activeVideo) return;
+    activeVideo.muted = !activeVideo.muted;
+    videoMuteButton.textContent = activeVideo.muted ? "Unmute video" : "Mute video";
+    videoMuteButton.setAttribute("aria-pressed", String(activeVideo.muted));
+    try { await activeVideo.play(); } catch (_) { showToast("Tap the video audio control again to allow playback."); }
+  });
 
   // ---------- Set-up mode (press C): click left eye, right eye, chin ----------
   let calib = null;
